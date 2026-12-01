@@ -1,3 +1,5 @@
+import importlib.abc
+import importlib.util
 import json
 import os
 import sys
@@ -12,18 +14,32 @@ from typing import Optional
 from supabase import create_client
 
 
-# Lightweight stub so pickle can unbundle transfer_model.joblib without installing SHAP
-class _ShapStub(types.ModuleType):
-    def __getattr__(self, name):
+class _ShapDummyModule(types.ModuleType):
+    def __init__(self, fullname: str):
+        super().__init__(fullname)
+        self.__path__ = []  # Marks module as a package so nested imports (e.g. shap.links) succeed
+
+    def __getattr__(self, name: str):
         if name.startswith("__"):
             raise AttributeError(name)
         return type(name, (), {})
 
 
-if "shap" not in sys.modules:
-    sys.modules["shap"] = _ShapStub("shap")
-    sys.modules["shap.explainers"] = _ShapStub("shap.explainers")
-    sys.modules["shap.explainers._tree"] = _ShapStub("shap.explainers._tree")
+class _ShapFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    def find_spec(self, fullname, path, target=None):
+        if fullname == "shap" or fullname.startswith("shap."):
+            return importlib.util.spec_from_loader(fullname, self, is_package=True)
+        return None
+
+    def create_module(self, spec):
+        return _ShapDummyModule(spec.name)
+
+    def exec_module(self, module):
+        pass
+
+
+if not any(isinstance(f, _ShapFinder) for f in sys.meta_path):
+    sys.meta_path.insert(0, _ShapFinder())
 
 app = FastAPI(title="PL Predictor API", version="1.0.0")
 
