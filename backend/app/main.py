@@ -34,9 +34,34 @@ SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
 
+
+def _unpack_model(artifact, method_name: str):
+    """Extract estimator and saved feature names if joblib artifact is a dict."""
+    if isinstance(artifact, dict):
+        model = (
+            artifact.get("model")
+            or artifact.get("estimator")
+            or artifact.get("classifier")
+            or artifact.get("regressor")
+            or next((v for v in artifact.values() if hasattr(v, method_name)), None)
+        )
+        features = (
+            artifact.get("features")
+            or artifact.get("feature_names")
+            or artifact.get("feature_cols")
+            or getattr(model, "feature_names_in_", None)
+        )
+        return model, list(features) if features is not None else None
+    features = getattr(artifact, "feature_names_in_", None)
+    return artifact, list(features) if features is not None else None
+
+
 # Load ML models and artifacts on startup
-match_model = joblib.load(os.path.join(ARTIFACTS_DIR, "match_model.joblib"))
-transfer_model = joblib.load(os.path.join(ARTIFACTS_DIR, "transfer_model.joblib"))
+_raw_match = joblib.load(os.path.join(ARTIFACTS_DIR, "match_model.joblib"))
+match_model, MATCH_FEATURES = _unpack_model(_raw_match, "predict_proba")
+
+_raw_transfer = joblib.load(os.path.join(ARTIFACTS_DIR, "transfer_model.joblib"))
+transfer_model, TRANSFER_FEATURES = _unpack_model(_raw_transfer, "predict")
 
 with open(os.path.join(ARTIFACTS_DIR, "team_latest_stats.json"), "r", encoding="utf-8") as f:
     TEAM_STATS = json.load(f)
@@ -67,7 +92,12 @@ class TransferRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "supabase_connected": supabase is not None}
+    return {
+        "status": "ok",
+        "supabase_connected": supabase is not None,
+        "match_model_loaded": match_model is not None,
+        "transfer_model_loaded": transfer_model is not None,
+    }
 
 
 @app.get("/teams")
@@ -107,12 +137,10 @@ def predict_match(req: MatchRequest):
         "away_rest_days": req.away_rest_days,
     }
 
-    # Align columns to match_model expected features if available
-    expected_cols = getattr(match_model, "feature_names_in_", list(features.keys()))
-    X = pd.DataFrame([{col: features.get(col, 0.0) for col in expected_cols}])
+    expected_cols = MATCH_FEATURES if MATCH_FEATURES else list(features.keys())
+    X = pd.DataFrame([{col: float(features.get(col, 0.0)) for col in expected_cols}])
 
     probs = match_model.predict_proba(X)[0]
-    # Standard class order: 0=Away Win (A), 1=Draw (D), 2=Home Win (H) or alphabetical ['A', 'D', 'H']
     classes = list(getattr(match_model, "classes_", ["A", "D", "H"]))
     prob_map = {str(c): float(p) for c, p in zip(classes, probs)}
 
@@ -167,8 +195,8 @@ def predict_transfer_value(req: TransferRequest):
         "is_fwd": 1 if req.position == "FWD" else 0,
     }
 
-    expected_cols = getattr(transfer_model, "feature_names_in_", list(row.keys()))
-    X = pd.DataFrame([{col: row.get(col, 0.0) for col in expected_cols}])
+    expected_cols = TRANSFER_FEATURES if TRANSFER_FEATURES else list(row.keys())
+    X = pd.DataFrame([{col: float(row.get(col, 0.0)) for col in expected_cols}])
 
     pred_log = float(transfer_model.predict(X)[0])
     pred_eur = float(np.expm1(pred_log)) if pred_log < 30 else pred_log
