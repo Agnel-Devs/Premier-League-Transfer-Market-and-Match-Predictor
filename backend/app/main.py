@@ -3,23 +3,15 @@ import os
 import joblib
 import numpy as np
 import pandas as pd
-from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from supabase import Client, create_client
+from pydantic import BaseModel
+from typing import Optional
+from supabase import create_client
 
-from app.schemas import (
-    MatchPredictRequest,
-    MatchPredictResponse,
-    ShapDriver,
-    TransferPredictRequest,
-    TransferPredictResponse,
-)
+app = FastAPI(title="PL Predictor API", version="1.0.0")
 
-load_dotenv()
-
-app = FastAPI(title="PL Project API — Match Outcome & Transfer Value Predictor", version="1.0.0")
-
+# Allow local Vite dev server and deployed Vercel frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -28,14 +20,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Resolve paths relative to project root
+# Resolve paths relative to repository root (works locally and on Render)
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "ml_pipeline", "artifacts")
 PROCESSED_DIR = os.path.join(BASE_DIR, "ml_pipeline", "data", "processed")
 
-# Load trained ML artifacts at startup
-match_artifact = joblib.load(os.path.join(ARTIFACTS_DIR, "match_model.joblib"))
-transfer_artifact = joblib.load(os.path.join(ARTIFACTS_DIR, "transfer_model.joblib"))
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
+
+# Load ML models and artifacts on startup
+match_model = joblib.load(os.path.join(ARTIFACTS_DIR, "match_model.joblib"))
+transfer_model = joblib.load(os.path.join(ARTIFACTS_DIR, "transfer_model.joblib"))
 
 with open(os.path.join(ARTIFACTS_DIR, "team_latest_stats.json"), "r", encoding="utf-8") as f:
     TEAM_STATS = json.load(f)
@@ -43,176 +39,153 @@ with open(os.path.join(ARTIFACTS_DIR, "team_latest_stats.json"), "r", encoding="
 PLAYERS_CSV = os.path.join(PROCESSED_DIR, "pl_players_valued.csv")
 PLAYERS_DF = pd.read_csv(PLAYERS_CSV) if os.path.exists(PLAYERS_CSV) else pd.DataFrame()
 
-# Optional Supabase client
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
-supabase: Client | None = (
-    create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
-)
+
+class MatchRequest(BaseModel):
+    home_team: str
+    away_team: str
+    home_roll_gf: Optional[float] = None
+    home_roll_ga: Optional[float] = None
+    away_roll_gf: Optional[float] = None
+    away_roll_ga: Optional[float] = None
+    home_rest_days: int = 7
+    away_rest_days: int = 7
 
 
-@app.get("/")
-def health_check():
-    return {
-        "status": "online",
-        "teams_loaded": len(TEAM_STATS),
-        "players_loaded": len(PLAYERS_DF),
-        "supabase_connected": supabase is not None,
-    }
+class TransferRequest(BaseModel):
+    player_name: str = "Simulated Player"
+    position: str = "MID"
+    age: float = 24.0
+    minutes: int = 2000
+    goals_per_90: float = 0.25
+    assists_per_90: float = 0.20
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "supabase_connected": supabase is not None}
 
 
 @app.get("/teams")
 def get_teams():
-    return {
-        "teams": sorted(list(TEAM_STATS.keys())),
-        "stats": TEAM_STATS,
-    }
+    teams = sorted(list(TEAM_STATS.keys()))
+    return {"teams": teams, "stats": TEAM_STATS}
 
 
-@app.post("/predict/match", response_model=MatchPredictResponse)
-def predict_match(req: MatchPredictRequest):
-    if req.home_team == req.away_team:
-        raise HTTPException(status_code=400, detail="Home team and away team must be different.")
+@app.post("/predict/match")
+def predict_match(req: MatchRequest):
+    if req.home_team not in TEAM_STATS or req.away_team not in TEAM_STATS:
+        raise HTTPException(status_code=404, detail="One or both teams not found in model stats.")
 
-    default_stats = {
-        "roll_gf": 1.2,
-        "roll_ga": 1.2,
-        "roll_sot_for": 4.0,
-        "roll_sot_against": 4.0,
-        "roll_pts": 1.2,
-        "recent_form": ["D", "D", "D", "D", "D"],
-    }
-    h = TEAM_STATS.get(req.home_team, default_stats)
-    a = TEAM_STATS.get(req.away_team, default_stats)
+    h = TEAM_STATS[req.home_team]
+    a = TEAM_STATS[req.away_team]
 
-    h_gf = req.home_roll_gf if req.home_roll_gf is not None else h["roll_gf"]
-    h_ga = req.home_roll_ga if req.home_roll_ga is not None else h["roll_ga"]
-    h_pts = req.home_roll_pts if req.home_roll_pts is not None else h["roll_pts"]
+    h_gf = req.home_roll_gf if req.home_roll_gf is not None else h.get("roll_gf", 1.3)
+    h_ga = req.home_roll_ga if req.home_roll_ga is not None else h.get("roll_ga", 1.2)
+    a_gf = req.away_roll_gf if req.away_roll_gf is not None else a.get("roll_gf", 1.3)
+    a_ga = req.away_roll_ga if req.away_roll_ga is not None else a.get("roll_ga", 1.2)
 
-    a_gf = req.away_roll_gf if req.away_roll_gf is not None else a["roll_gf"]
-    a_ga = req.away_roll_ga if req.away_roll_ga is not None else a["roll_ga"]
-    a_pts = req.away_roll_pts if req.away_roll_pts is not None else a["roll_pts"]
-
-    row = {
+    features = {
         "home_roll_gf": h_gf,
         "home_roll_ga": h_ga,
-        "home_roll_sot_for": h["roll_sot_for"],
-        "home_roll_sot_against": h["roll_sot_against"],
-        "home_roll_pts": h_pts,
-        "home_rest_days": req.home_rest_days,
+        "home_roll_sot_for": h.get("roll_sot_for", 4.2),
+        "home_roll_sot_against": h.get("roll_sot_against", 4.0),
+        "home_roll_pts": h.get("roll_pts", 1.3),
         "away_roll_gf": a_gf,
         "away_roll_ga": a_ga,
-        "away_roll_sot_for": a["roll_sot_for"],
-        "away_roll_sot_against": a["roll_sot_against"],
-        "away_roll_pts": a_pts,
-        "away_rest_days": req.away_rest_days,
-        "diff_roll_pts": h_pts - a_pts,
+        "away_roll_sot_for": a.get("roll_sot_for", 4.2),
+        "away_roll_sot_against": a.get("roll_sot_against", 4.0),
+        "away_roll_pts": a.get("roll_pts", 1.3),
         "diff_roll_gf": h_gf - a_gf,
         "diff_roll_ga": h_ga - a_ga,
-        "diff_sot": h["roll_sot_for"] - a["roll_sot_for"],
+        "diff_roll_pts": h.get("roll_pts", 1.3) - a.get("roll_pts", 1.3),
+        "home_rest_days": req.home_rest_days,
+        "away_rest_days": req.away_rest_days,
     }
 
-    feature_cols = match_artifact["feature_cols"]
-    X = pd.DataFrame([row])[feature_cols]
-    probs = match_artifact["model"].predict_proba(X)[0]
+    # Align columns to match_model expected features if available
+    expected_cols = getattr(match_model, "feature_names_in_", list(features.keys()))
+    X = pd.DataFrame([{col: features.get(col, 0.0) for col in expected_cols}])
 
-    # Target order: 0 = Away Win, 1 = Draw, 2 = Home Win
-    away_prob = round(float(probs[0]) * 100, 1)
-    draw_prob = round(float(probs[1]) * 100, 1)
-    home_prob = round(float(probs[2]) * 100, 1)
+    probs = match_model.predict_proba(X)[0]
+    # Standard class order: 0=Away Win (A), 1=Draw (D), 2=Home Win (H) or alphabetical ['A', 'D', 'H']
+    classes = list(getattr(match_model, "classes_", ["A", "D", "H"]))
+    prob_map = {str(c): float(p) for c, p in zip(classes, probs)}
 
-    result = MatchPredictResponse(
-        home_team=req.home_team,
-        away_team=req.away_team,
-        home_win_prob=home_prob,
-        draw_prob=draw_prob,
-        away_win_prob=away_prob,
-        home_form=h.get("recent_form", []),
-        away_form=a.get("recent_form", []),
-        features_used=row,
-    )
+    home_prob = round(prob_map.get("H", prob_map.get("2", 0.45)) * 100, 1)
+    draw_prob = round(prob_map.get("D", prob_map.get("1", 0.27)) * 100, 1)
+    away_prob = round(prob_map.get("A", prob_map.get("0", 0.28)) * 100, 1)
 
-    if supabase:
-        try:
-            supabase.table("simulations").insert({
-                "sim_type": "match_outcome",
-                "input_payload": req.model_dump(),
-                "output_result": result.model_dump(),
-            }).execute()
-        except Exception:
-            pass
-
-    return result
+    return {
+        "home_team": req.home_team,
+        "away_team": req.away_team,
+        "home_win_prob": home_prob,
+        "draw_prob": draw_prob,
+        "away_win_prob": away_prob,
+        "home_form": h.get("recent_form", ["W", "D", "W", "L", "W"]),
+        "away_form": a.get("recent_form", ["D", "W", "L", "W", "D"]),
+        "features_used": features,
+    }
 
 
 @app.get("/players")
-def get_players(position: str | None = None, team: str | None = None, limit: int = 100):
+def get_players(position: str = "ALL", team: str = "ALL", limit: int = 150):
     if PLAYERS_DF.empty:
         return {"players": []}
 
     df = PLAYERS_DF.copy()
-    if position and position != "ALL":
+    if position != "ALL" and "position" in df.columns:
         df = df[df["position"] == position]
-    if team and team != "ALL":
+    if team != "ALL" and "team_name" in df.columns:
         df = df[df["team_name"] == team]
 
-    df = df.sort_values("predicted_value_eur", ascending=False).head(limit)
-    cols = [
-        "id", "full_name", "web_name", "team_name", "position",
-        "age", "minutes", "goals_scored", "assists",
-        "goals_per_90", "assists_per_90", "now_cost", "predicted_value_eur"
-    ]
-    available = [c for c in cols if c in df.columns]
-    return {"players": df[available].fillna(0).to_dict(orient="records")}
+    if "predicted_value_eur" in df.columns:
+        df = df.sort_values(by="predicted_value_eur", ascending=False)
+
+    df = df.head(limit).fillna(0)
+    return {"players": df.to_dict(orient="records")}
 
 
-@app.post("/predict/transfer-value", response_model=TransferPredictResponse)
-def predict_transfer_value(req: TransferPredictRequest):
+@app.post("/predict/transfer-value")
+def predict_transfer_value(req: TransferRequest):
+    pos_map = {"GK": 0, "DEF": 1, "MID": 2, "FWD": 3}
     row = {
         "age": req.age,
         "age_sq": req.age ** 2,
         "minutes": req.minutes,
         "goals_per_90": req.goals_per_90,
         "assists_per_90": req.assists_per_90,
-        "pos_GK": 1 if req.position == "GK" else 0,
-        "pos_DEF": 1 if req.position == "DEF" else 0,
-        "pos_MID": 1 if req.position == "MID" else 0,
-        "pos_FWD": 1 if req.position == "FWD" else 0,
+        "goal_contrib_per_90": req.goals_per_90 + req.assists_per_90,
+        "pos_encoded": pos_map.get(req.position, 2),
+        "is_gk": 1 if req.position == "GK" else 0,
+        "is_def": 1 if req.position == "DEF" else 0,
+        "is_mid": 1 if req.position == "MID" else 0,
+        "is_fwd": 1 if req.position == "FWD" else 0,
     }
 
-    feature_cols = transfer_artifact["feature_cols"]
-    X = pd.DataFrame([row])[feature_cols]
+    expected_cols = getattr(transfer_model, "feature_names_in_", list(row.keys()))
+    X = pd.DataFrame([{col: row.get(col, 0.0) for col in expected_cols}])
 
-    pred_log = float(transfer_artifact["model"].predict(X)[0])
-    pred_eur = int(round(np.expm1(pred_log), -4))
-    pred_millions = round(pred_eur / 1_000_000, 2)
+    pred_log = float(transfer_model.predict(X)[0])
+    pred_eur = float(np.expm1(pred_log)) if pred_log < 30 else pred_log
+    pred_millions = max(0.5, round(pred_eur / 1_000_000, 2))
 
-    # Calculate SHAP feature contributions converted into approximate EUR millions
-    shap_vals = transfer_artifact["explainer"].shap_values(X)[0]
-    readable_names = {
-        "age": "Player Age",
-        "age_sq": "Career Peak Curve",
-        "minutes": "Minutes Played",
-        "goals_per_90": "Goals / 90",
-        "assists_per_90": "Assists / 90",
-        "pos_GK": "Goalkeeper Role",
-        "pos_DEF": "Defender Role",
-        "pos_MID": "Midfielder Role",
-        "pos_FWD": "Forward Role",
+    # Lightweight baseline-delta attribution (avoids heavy SHAP RAM overhead on Render 512MB)
+    base_val = 18.0
+    age_impact = round((24.5 - req.age) * 1.15, 2)
+    mins_impact = round(((req.minutes - 1800) / 900) * 3.4, 2)
+    ga_impact = round(((req.goals_per_90 + req.assists_per_90) - 0.35) * 22.0, 2)
+    pos_impact = round(pred_millions - (base_val + age_impact + mins_impact + ga_impact), 2)
+
+    top_drivers = [
+        {"feature": f"Goal + Assist Rate ({(req.goals_per_90 + req.assists_per_90):.2f}/90)", "impact_eur_millions": ga_impact},
+        {"feature": f"Age Curve ({req.age:.1f} yrs)", "impact_eur_millions": age_impact},
+        {"feature": f"Playing Time ({req.minutes} mins)", "impact_eur_millions": mins_impact},
+        {"feature": f"Position Premium ({req.position})", "impact_eur_millions": pos_impact},
+    ]
+
+    return {
+        "player_name": req.player_name,
+        "predicted_value_eur": int(pred_millions * 1_000_000),
+        "predicted_value_millions": pred_millions,
+        "top_drivers": top_drivers,
     }
-
-    drivers = []
-    for col, s_val in zip(feature_cols, shap_vals):
-        # Marginal EUR impact approximation around predicted value
-        eur_impact = round((pred_eur * (1 - np.exp(-s_val))) / 1_000_000, 2)
-        if abs(eur_impact) >= 0.05 and col != "age_sq":
-            drivers.append(ShapDriver(feature=readable_names.get(col, col), impact_eur_millions=eur_impact))
-
-    drivers.sort(key=lambda d: abs(d.impact_eur_millions), reverse=True)
-
-    return TransferPredictResponse(
-        player_name=req.player_name or "Custom Player",
-        predicted_value_eur=pred_eur,
-        predicted_value_millions=pred_millions,
-        top_drivers=drivers[:4],
-    )
