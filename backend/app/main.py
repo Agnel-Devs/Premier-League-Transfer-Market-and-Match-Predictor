@@ -14,8 +14,13 @@ app = FastAPI(title="PL Predictor API", version="1.0.0")
 # Allow local Vite dev server and deployed Vercel frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[
+        "https://premier-league-transfer-market-and-neon.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
