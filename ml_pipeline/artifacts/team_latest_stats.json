@@ -1,0 +1,422 @@
+{
+  "Arsenal": {
+    "roll_gf": 1.6,
+    "roll_ga": 0.8,
+    "roll_sot_for": 5.2,
+    "roll_sot_against": 2.6,
+    "roll_pts": 2.2,
+    "recent_form": [
+      "W",
+      "W",
+      "W",
+      "D",
+      "D"
+    ]
+  },
+  "Aston Villa": {
+    "roll_gf": 1.8,
+    "roll_ga": 1.6,
+    "roll_sot_for": 5.2,
+    "roll_sot_against": 5.4,
+    "roll_pts": 1.4,
+    "recent_form": [
+      "W",
+      "D",
+      "D",
+      "D",
+      "D"
+    ]
+  },
+  "Bournemouth": {
+    "roll_gf": 2.2,
+    "roll_ga": 0.4,
+    "roll_sot_for": 5.2,
+    "roll_sot_against": 2.4,
+    "roll_pts": 3.0,
+    "recent_form": [
+      "W",
+      "W",
+      "W",
+      "W",
+      "W"
+    ]
+  },
+  "Brentford": {
+    "roll_gf": 2.2,
+    "roll_ga": 0.6,
+    "roll_sot_for": 3.6,
+    "roll_sot_against": 3.8,
+    "roll_pts": 2.0,
+    "recent_form": [
+      "D",
+      "W",
+      "L",
+      "W",
+      "W"
+    ]
+  },
+  "Brighton & Hove Albion": {
+    "roll_gf": 0.6,
+    "roll_ga": 1.0,
+    "roll_sot_for": 5.2,
+    "roll_sot_against": 3.4,
+    "roll_pts": 1.2,
+    "recent_form": [
+      "L",
+      "W",
+      "W",
+      "L",
+      "L"
+    ]
+  },
+  "Burnley": {
+    "roll_gf": 0.8,
+    "roll_ga": 1.6,
+    "roll_sot_for": 3.6,
+    "roll_sot_against": 6.2,
+    "roll_pts": 0.4,
+    "recent_form": [
+      "L",
+      "L",
+      "D",
+      "L",
+      "D"
+    ]
+  },
+  "Chelsea": {
+    "roll_gf": 1.0,
+    "roll_ga": 2.0,
+    "roll_sot_for": 4.8,
+    "roll_sot_against": 5.2,
+    "roll_pts": 0.6,
+    "recent_form": [
+      "L",
+      "W",
+      "L",
+      "L",
+      "L"
+    ]
+  },
+  "Coventry": {
+    "roll_gf": 1.4,
+    "roll_ga": 2.0,
+    "roll_sot_for": 4.0,
+    "roll_sot_against": 4.6,
+    "roll_pts": 1.2,
+    "recent_form": [
+      "L",
+      "W",
+      "L",
+      "W",
+      "L"
+    ]
+  },
+  "Crystal Palace": {
+    "roll_gf": 1.0,
+    "roll_ga": 2.6,
+    "roll_sot_for": 4.2,
+    "roll_sot_against": 6.2,
+    "roll_pts": 0.0,
+    "recent_form": [
+      "L",
+      "L",
+      "L",
+      "L",
+      "L"
+    ]
+  },
+  "Everton": {
+    "roll_gf": 1.0,
+    "roll_ga": 1.6,
+    "roll_sot_for": 4.2,
+    "roll_sot_against": 4.0,
+    "roll_pts": 1.4,
+    "recent_form": [
+      "L",
+      "W",
+      "W",
+      "L",
+      "D"
+    ]
+  },
+  "Fulham": {
+    "roll_gf": 1.0,
+    "roll_ga": 1.0,
+    "roll_sot_for": 4.0,
+    "roll_sot_against": 3.8,
+    "roll_pts": 1.2,
+    "recent_form": [
+      "W",
+      "D",
+      "D",
+      "D",
+      "L"
+    ]
+  },
+  "Hull": {
+    "roll_gf": 1.6,
+    "roll_ga": 1.2,
+    "roll_sot_for": 3.4,
+    "roll_sot_against": 6.2,
+    "roll_pts": 1.6,
+    "recent_form": [
+      "D",
+      "D",
+      "L",
+      "W",
+      "W"
+    ]
+  },
+  "Ipswich Town": {
+    "roll_gf": 1.2,
+    "roll_ga": 1.8,
+    "roll_sot_for": 3.2,
+    "roll_sot_against": 5.8,
+    "roll_pts": 0.6,
+    "recent_form": [
+      "D",
+      "D",
+      "L",
+      "L",
+      "D"
+    ]
+  },
+  "Leeds United": {
+    "roll_gf": 1.6,
+    "roll_ga": 0.6,
+    "roll_sot_for": 4.6,
+    "roll_sot_against": 3.8,
+    "roll_pts": 2.0,
+    "recent_form": [
+      "D",
+      "L",
+      "W",
+      "W",
+      "W"
+    ]
+  },
+  "Leicester City": {
+    "roll_gf": 1.2,
+    "roll_ga": 1.4,
+    "roll_sot_for": 3.0,
+    "roll_sot_against": 4.2,
+    "roll_pts": 1.4,
+    "recent_form": [
+      "L",
+      "W",
+      "D",
+      "W",
+      "L"
+    ]
+  },
+  "Liverpool": {
+    "roll_gf": 2.0,
+    "roll_ga": 0.6,
+    "roll_sot_for": 5.2,
+    "roll_sot_against": 3.6,
+    "roll_pts": 2.0,
+    "recent_form": [
+      "W",
+      "L",
+      "W",
+      "W",
+      "D"
+    ]
+  },
+  "Luton Town": {
+    "roll_gf": 1.2,
+    "roll_ga": 3.0,
+    "roll_sot_for": 4.2,
+    "roll_sot_against": 6.4,
+    "roll_pts": 0.2,
+    "recent_form": [
+      "L",
+      "L",
+      "D",
+      "L",
+      "L"
+    ]
+  },
+  "Manchester City": {
+    "roll_gf": 1.0,
+    "roll_ga": 1.8,
+    "roll_sot_for": 5.0,
+    "roll_sot_against": 3.8,
+    "roll_pts": 0.4,
+    "recent_form": [
+      "L",
+      "L",
+      "L",
+      "D",
+      "D"
+    ]
+  },
+  "Manchester United": {
+    "roll_gf": 0.8,
+    "roll_ga": 3.4,
+    "roll_sot_for": 6.0,
+    "roll_sot_against": 7.0,
+    "roll_pts": 0.2,
+    "recent_form": [
+      "L",
+      "L",
+      "D",
+      "L",
+      "L"
+    ]
+  },
+  "Newcastle United": {
+    "roll_gf": 1.2,
+    "roll_ga": 0.8,
+    "roll_sot_for": 2.8,
+    "roll_sot_against": 5.2,
+    "roll_pts": 1.6,
+    "recent_form": [
+      "W",
+      "L",
+      "D",
+      "D",
+      "W"
+    ]
+  },
+  "Norwich City": {
+    "roll_gf": 0.2,
+    "roll_ga": 3.0,
+    "roll_sot_for": 2.4,
+    "roll_sot_against": 7.2,
+    "roll_pts": 0.2,
+    "recent_form": [
+      "L",
+      "L",
+      "L",
+      "D",
+      "L"
+    ]
+  },
+  "Nottingham Forest": {
+    "roll_gf": 1.4,
+    "roll_ga": 1.6,
+    "roll_sot_for": 3.8,
+    "roll_sot_against": 3.6,
+    "roll_pts": 1.4,
+    "recent_form": [
+      "D",
+      "L",
+      "W",
+      "L",
+      "W"
+    ]
+  },
+  "Sheffield Utd": {
+    "roll_gf": 0.8,
+    "roll_ga": 3.2,
+    "roll_sot_for": 3.2,
+    "roll_sot_against": 7.8,
+    "roll_pts": 0.0,
+    "recent_form": [
+      "L",
+      "L",
+      "L",
+      "L",
+      "L"
+    ]
+  },
+  "Southampton": {
+    "roll_gf": 0.4,
+    "roll_ga": 1.6,
+    "roll_sot_for": 1.8,
+    "roll_sot_against": 5.4,
+    "roll_pts": 0.2,
+    "recent_form": [
+      "L",
+      "L",
+      "D",
+      "L",
+      "L"
+    ]
+  },
+  "Sunderland": {
+    "roll_gf": 0.4,
+    "roll_ga": 1.0,
+    "roll_sot_for": 2.0,
+    "roll_sot_against": 4.6,
+    "roll_pts": 1.0,
+    "recent_form": [
+      "D",
+      "L",
+      "W",
+      "D",
+      "L"
+    ]
+  },
+  "Tottenham": {
+    "roll_gf": 1.6,
+    "roll_ga": 0.2,
+    "roll_sot_for": 6.0,
+    "roll_sot_against": 2.6,
+    "roll_pts": 2.4,
+    "recent_form": [
+      "W",
+      "W",
+      "L",
+      "W",
+      "W"
+    ]
+  },
+  "Watford": {
+    "roll_gf": 0.6,
+    "roll_ga": 2.0,
+    "roll_sot_for": 2.0,
+    "roll_sot_against": 6.6,
+    "roll_pts": 0.2,
+    "recent_form": [
+      "L",
+      "L",
+      "D",
+      "L",
+      "L"
+    ]
+  },
+  "West Brom": {
+    "roll_gf": 1.0,
+    "roll_ga": 2.4,
+    "roll_sot_for": 3.4,
+    "roll_sot_against": 8.2,
+    "roll_pts": 0.2,
+    "recent_form": [
+      "D",
+      "L",
+      "L",
+      "L",
+      "L"
+    ]
+  },
+  "West Ham United": {
+    "roll_gf": 1.2,
+    "roll_ga": 1.6,
+    "roll_sot_for": 5.4,
+    "roll_sot_against": 4.6,
+    "roll_pts": 1.2,
+    "recent_form": [
+      "W",
+      "L",
+      "L",
+      "L",
+      "W"
+    ]
+  },
+  "Wolverhampton Wanderers": {
+    "roll_gf": 0.6,
+    "roll_ga": 1.4,
+    "roll_sot_for": 3.4,
+    "roll_sot_against": 4.6,
+    "roll_pts": 0.6,
+    "recent_form": [
+      "L",
+      "D",
+      "L",
+      "D",
+      "D"
+    ]
+  }
+}
