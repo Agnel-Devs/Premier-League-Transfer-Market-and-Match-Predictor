@@ -29,6 +29,8 @@ def prepare_training_data() -> pd.DataFrame:
         valuations = valuations[valuations["market_value_in_eur"] > 50_000]
         latest_vals = valuations.sort_values("date").groupby("player_id").last().reset_index()
 
+        # Drop duplicate market_value_in_eur from players.csv so merge keeps clean column name
+        players = players.drop(columns=["market_value_in_eur"], errors="ignore")
         df = players.merge(latest_vals[["player_id", "date", "market_value_in_eur"]], on="player_id", how="inner")
         df["date_of_birth"] = pd.to_datetime(df["date_of_birth"], errors="coerce")
         df = df.dropna(subset=["date_of_birth", "position"])
@@ -73,7 +75,6 @@ def prepare_training_data() -> pd.DataFrame:
         df["goals_per_90"] = np.where(df["minutes"] >= 90, df["goals_scored"] / nineties, 0.0)
         df["assists_per_90"] = np.where(df["minutes"] >= 90, df["assists"] / nineties, 0.0)
 
-        # Calibrate realistic EUR market values from FPL cost tier, minutes, output, and age curve
         fpl_price_m = df["now_cost"] / 10.0
         age_factor = np.exp(-0.025 * (df["age"] - 25.0) ** 2)
         base_eur = ((fpl_price_m - 3.8) ** 2.1) * 2_600_000
