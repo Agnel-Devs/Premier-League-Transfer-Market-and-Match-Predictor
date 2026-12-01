@@ -1,5 +1,7 @@
 import json
 import os
+import sys
+import types
 import joblib
 import numpy as np
 import pandas as pd
@@ -8,6 +10,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
 from supabase import create_client
+
+
+# Lightweight stub so pickle can unbundle transfer_model.joblib without installing SHAP
+class _ShapStub(types.ModuleType):
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return type(name, (), {})
+
+
+if "shap" not in sys.modules:
+    sys.modules["shap"] = _ShapStub("shap")
+    sys.modules["shap.explainers"] = _ShapStub("shap.explainers")
+    sys.modules["shap.explainers._tree"] = _ShapStub("shap.explainers._tree")
 
 app = FastAPI(title="PL Predictor API", version="1.0.0")
 
