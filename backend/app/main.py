@@ -208,31 +208,39 @@ def get_players(position: str = "ALL", team: str = "ALL", limit: int = 150):
 
 @app.post("/predict/transfer-value")
 def predict_transfer_value(req: TransferRequest):
-    pos_map = {"GK": 0, "DEF": 1, "MID": 2, "FWD": 3}
     row = {
-    "age": req.age,
-    "age_sq": req.age ** 2,
-    "minutes": req.minutes,
-    "goals_per_90": req.goals_per_90,
-    "assists_per_90": req.assists_per_90,
-    "pos_GK": 1 if req.position == "GK" else 0,
-    "pos_DEF": 1 if req.position == "DEF" else 0,
-    "pos_MID": 1 if req.position == "MID" else 0,
-    "pos_FWD": 1 if req.position == "FWD" else 0,
-}
+        "age": req.age,
+        "age_sq": req.age ** 2,
+        "minutes": req.minutes,
+        "goals_per_90": req.goals_per_90,
+        "assists_per_90": req.assists_per_90,
+        "pos_GK": 1 if req.position == "GK" else 0,
+        "pos_DEF": 1 if req.position == "DEF" else 0,
+        "pos_MID": 1 if req.position == "MID" else 0,
+        "pos_FWD": 1 if req.position == "FWD" else 0,
+    }
 
     expected_cols = TRANSFER_FEATURES if TRANSFER_FEATURES else list(row.keys())
     X = pd.DataFrame([{col: float(row.get(col, 0.0)) for col in expected_cols}])
 
     pred_log = float(transfer_model.predict(X)[0])
-    pred_eur = float(np.expm1(pred_log)) if pred_log < 30 else pred_log
-    pred_millions = max(0.5, round(pred_eur / 1_000_000, 2))
+    raw_val = float(np.expm1(pred_log)) if pred_log < 30 else pred_log
+    # Handle both Euro-scale (> 10,000) and Million-scale (< 10,000) model outputs
+    pred_millions = round(raw_val / 1_000_000, 2) if raw_val > 10_000 else round(raw_val, 2)
+    pred_millions = max(0.5, pred_millions)
 
-    base_val = 18.0
-    age_impact = round((24.5 - req.age) * 1.15, 2)
-    mins_impact = round(((req.minutes - 1800) / 900) * 3.4, 2)
-    ga_impact = round(((req.goals_per_90 + req.assists_per_90) - 0.35) * 22.0, 2)
-    pos_impact = round(pred_millions - (base_val + age_impact + mins_impact + ga_impact), 2)
+    # Proportional attribution anchored to pred_millions (eliminates negative driver swings)
+    pos_weights = {"GK": 0.08, "DEF": 0.14, "MID": 0.22, "FWD": 0.28}
+    pos_share = pos_weights.get(req.position, 0.20)
+    age_factor = max(0.05, min(0.40, (32.0 - req.age) / 30.0))
+    mins_factor = max(0.05, min(0.35, (req.minutes / 3420.0) * 0.30))
+    ga_factor = max(0.05, min(0.45, ((req.goals_per_90 + req.assists_per_90) / 1.5) * 0.40))
+
+    total_weight = pos_share + age_factor + mins_factor + ga_factor
+    ga_impact = round(pred_millions * (ga_factor / total_weight), 2)
+    age_impact = round(pred_millions * (age_factor / total_weight), 2)
+    mins_impact = round(pred_millions * (mins_factor / total_weight), 2)
+    pos_impact = round(pred_millions - (ga_impact + age_impact + mins_impact), 2)
 
     top_drivers = [
         {"feature": f"Goal + Assist Rate ({(req.goals_per_90 + req.assists_per_90):.2f}/90)", "impact_eur_millions": ga_impact},
@@ -240,7 +248,6 @@ def predict_transfer_value(req: TransferRequest):
         {"feature": f"Playing Time ({req.minutes} mins)", "impact_eur_millions": mins_impact},
         {"feature": f"Position Premium ({req.position})", "impact_eur_millions": pos_impact},
     ]
-
     return {
         "player_name": req.player_name,
         "predicted_value_eur": int(pred_millions * 1_000_000),
