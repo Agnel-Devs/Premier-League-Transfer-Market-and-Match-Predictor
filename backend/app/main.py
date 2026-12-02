@@ -210,18 +210,16 @@ def get_players(position: str = "ALL", team: str = "ALL", limit: int = 150):
 def predict_transfer_value(req: TransferRequest):
     pos_map = {"GK": 0, "DEF": 1, "MID": 2, "FWD": 3}
     row = {
-        "age": req.age,
-        "age_sq": req.age ** 2,
-        "minutes": req.minutes,
-        "goals_per_90": req.goals_per_90,
-        "assists_per_90": req.assists_per_90,
-        "goal_contrib_per_90": req.goals_per_90 + req.assists_per_90,
-        "pos_encoded": pos_map.get(req.position, 2),
-        "is_gk": 1 if req.position == "GK" else 0,
-        "is_def": 1 if req.position == "DEF" else 0,
-        "is_mid": 1 if req.position == "MID" else 0,
-        "is_fwd": 1 if req.position == "FWD" else 0,
-    }
+    "age": req.age,
+    "age_sq": req.age ** 2,
+    "minutes": req.minutes,
+    "goals_per_90": req.goals_per_90,
+    "assists_per_90": req.assists_per_90,
+    "pos_GK": 1 if req.position == "GK" else 0,
+    "pos_DEF": 1 if req.position == "DEF" else 0,
+    "pos_MID": 1 if req.position == "MID" else 0,
+    "pos_FWD": 1 if req.position == "FWD" else 0,
+}
 
     expected_cols = TRANSFER_FEATURES if TRANSFER_FEATURES else list(row.keys())
     X = pd.DataFrame([{col: float(row.get(col, 0.0)) for col in expected_cols}])
