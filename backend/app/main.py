@@ -17,7 +17,7 @@ from supabase import create_client
 class _ShapDummyModule(types.ModuleType):
     def __init__(self, fullname: str):
         super().__init__(fullname)
-        self.__path__ = []  # Marks module as a package so nested imports (e.g. shap.links) succeed
+        self.__path__ = []
 
     def __getattr__(self, name: str):
         if name.startswith("__"):
@@ -43,7 +43,6 @@ if not any(isinstance(f, _ShapFinder) for f in sys.meta_path):
 
 app = FastAPI(title="PL Predictor API", version="1.0.0")
 
-# Allow local Vite dev server and deployed Vercel frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -57,7 +56,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Resolve paths relative to repository root (works locally and on Render)
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "ml_pipeline", "artifacts")
 PROCESSED_DIR = os.path.join(BASE_DIR, "ml_pipeline", "data", "processed")
@@ -68,7 +66,6 @@ supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABAS
 
 
 def _unpack_model(artifact, method_name: str):
-    """Extract estimator and saved feature names if joblib artifact is a dict."""
     if isinstance(artifact, dict):
         model = (
             artifact.get("model")
@@ -88,7 +85,6 @@ def _unpack_model(artifact, method_name: str):
     return artifact, list(features) if features is not None else None
 
 
-# Load ML models and artifacts on startup
 _raw_match = joblib.load(os.path.join(ARTIFACTS_DIR, "match_model.joblib"))
 match_model, MATCH_FEATURES = _unpack_model(_raw_match, "predict_proba")
 
@@ -234,7 +230,6 @@ def predict_transfer_value(req: TransferRequest):
     pred_eur = float(np.expm1(pred_log)) if pred_log < 30 else pred_log
     pred_millions = max(0.5, round(pred_eur / 1_000_000, 2))
 
-    # Lightweight baseline-delta attribution (avoids heavy SHAP RAM overhead on Render 512MB)
     base_val = 18.0
     age_impact = round((24.5 - req.age) * 1.15, 2)
     mins_impact = round(((req.minutes - 1800) / 900) * 3.4, 2)
